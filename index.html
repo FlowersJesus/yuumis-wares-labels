@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yuumi's Wares — Label Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a1a;
+    --paper: #f7f4ef;
+    --cream: #ede9e2;
+    --accent: #2c2c2c;
+    --muted: #888;
+    --border: #d4cfc7;
+    --green: #2d6a4f;
+    --green-light: #d8f3dc;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem;
+    color: var(--ink);
+    letter-spacing: -0.5px;
+  }
+
+  header p {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 1.25rem;
+    color: var(--ink);
+  }
+
+  .card h2 .count {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: none;
+  }
+
+  .paste-box {
+    width: 100%;
+    height: 110px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--paper);
+    resize: none;
+    outline: none;
+    transition: border-color 0.15s;
+    margin-bottom: 10px;
+  }
+  .paste-box:focus { border-color: var(--accent); background: white; }
+
+  .btn-parse {
+    width: 100%;
+    padding: 11px;
+    background: #4a4a4a;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    margin-bottom: 6px;
+  }
+  .btn-parse:hover { opacity: 0.85; }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 1.25rem 0;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-1 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .field input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--paper);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus { border-color: var(--accent); background: white; }
+
+  .parse-status {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    display: none;
+  }
+  .parse-status.success { background: var(--green-light); color: var(--green); display: block; }
+  .parse-status.error { background: #fde8e8; color: #c0392b; display: block; }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+
+  .btn-add {
+    padding: 12px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-add:hover { opacity: 0.85; }
+
+  .btn-clear-fields {
+    padding: 12px;
+    background: white;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-clear-fields:hover { opacity: 0.7; }
+
+  .btn-print {
+    width: 100%;
+    padding: 13px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    margin-top: 4px;
+  }
+  .btn-print:hover { opacity: 0.85; }
+  .btn-print:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-clear-batch {
+    width: 100%;
+    padding: 10px;
+    background: none;
+    color: #c0392b;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 8px;
+    text-decoration: underline;
+  }
+
+  .preview-label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .label-wrap {
+    background: white;
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    width: 100%;
+    aspect-ratio: 6/4;
+    overflow: hidden;
+  }
+
+  .label-wrap svg { width: 100%; height: 100%; display: block; }
+
+  .empty-batch {
+    text-align: center;
+    padding: 1.5rem 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .batch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .batch-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+  }
+
+  .batch-item-info {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .batch-item-info strong { display: block; font-size: 14px; }
+  .batch-item-info span { color: var(--muted); }
+
+  .batch-item-remove {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: white;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+  }
+  .batch-item-remove:hover { background: #fde8e8; color: #c0392b; border-color: #c0392b; }
+
+  #print-area { display: none; }
+
+  @media print {
+    @page { size: 6in 4in; margin: 0; }
+    body * { visibility: hidden; }
+    #print-area, #print-area * { visibility: visible; }
+    #print-area {
+      display: block;
+      position: fixed;
+      top: 0; left: 0;
+      width: 6in;
+    }
+    .print-page {
+      width: 6in;
+      height: 4in;
+      page-break-after: always;
+    }
+    .print-page:last-child { page-break-after: auto; }
+    .print-page svg { width: 6in; height: 4in; display: block; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>Yuumi's Wares</h1>
+    <p>Label Generator</p>
+  </header>
+
+  <div class="card">
+    <h2>Paste address</h2>
+    <textarea class="paste-box" id="paste-box" placeholder="Paste the full address from TCGPlayer here, e.g.:&#10;Summer Prokosch&#10;926 Delbar Ct A&#10;Largo, FL 33770-4430"></textarea>
+    <div class="parse-status" id="parse-status"></div>
+    <button class="btn-parse" onclick="parseAddress()">⚡ Auto-fill from paste</button>
+
+    <div class="divider">or fill in manually</div>
+
+    <div class="grid-1">
+      <div class="field">
+        <label>Full name</label>
+        <input type="text" id="to-name" placeholder="Jane Smith">
+      </div>
+      <div class="field">
+        <label>Street address</label>
+        <input type="text" id="to-street" placeholder="123 Main St">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>City</label>
+        <input type="text" id="to-city" placeholder="Salt Lake City">
+      </div>
+      <div class="field">
+        <label>State</label>
+        <input type="text" id="to-state" placeholder="UT">
+      </div>
+    </div>
+    <div class="grid-1">
+      <div class="field">
+        <label>ZIP code</label>
+        <input type="text" id="to-zip" placeholder="84101">
+      </div>
+    </div>
+
+    <p class="preview-label" style="margin-top:6px;">Live preview</p>
+    <div class="label-wrap">
+      <svg id="label-svg" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">
+        <rect width="600" height="400" fill="white"/>
+        <rect x="2" y="2" width="596" height="396" rx="6" fill="none" stroke="#ccc" stroke-width="1.5"/>
+        <rect x="460" y="14" width="122" height="82" rx="4" fill="none" stroke="#bbb" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="521" y="53" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#ccc">STAMP</text>
+        <text x="521" y="71" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#ccc">HERE</text>
+        <text x="18" y="38" font-family="Georgia,serif" font-size="18" font-weight="700" fill="#111">Yuumi's Wares</text>
+        <text x="18" y="60" font-family="Arial,sans-serif" font-size="14" fill="#444">7442 W Geraint Street</text>
+        <text x="18" y="78" font-family="Arial,sans-serif" font-size="14" fill="#444">Magna, UT 84044</text>
+        <text id="svg-to-name"         x="300" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#111"></text>
+        <text id="svg-to-street"       x="300" y="254" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#222"></text>
+        <text id="svg-to-citystatezip" x="300" y="304" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#222"></text>
+      </svg>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-add" onclick="addToBatch()">➕ Add to batch</button>
+      <button class="btn-clear-fields" onclick="clearFields()">Clear fields</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Batch <span class="count" id="batch-count">(0 labels)</span></h2>
+    <div id="batch-empty" class="empty-batch">No labels added yet — fill in an address above and click "Add to batch".</div>
+    <div class="batch-list" id="batch-list"></div>
+    <button class="btn-print" id="btn-print-all" onclick="printBatch()" disabled>🖨️ Print all labels</button>
+    <button class="btn-clear-batch" id="btn-clear-batch" onclick="clearBatch()" style="display:none;">Clear entire batch</button>
+  </div>
+
+  <div id="print-area"></div>
+
+</div>
+
+<script>
+  const US_STATES = ['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA',
+    'KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC',
+    'ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY','DC'];
+
+  const STORAGE_KEY = 'yuumis-wares-label-batch';
+  let batch = loadBatch();
+
+  function loadBatch() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+
+  function saveBatch() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(batch));
+  }
+
+  function parseAddress() {
+    const raw = document.getElementById('paste-box').value.trim();
+    if (!raw) { showStatus('Please paste an address first.', 'error'); return; }
+
+    const lines = raw.split('\n').map(l => l.trim()).filter(l =>
+      l && l.toUpperCase() !== 'US' && l.toUpperCase() !== 'USA' && l.toUpperCase() !== 'UNITED STATES'
+    );
+
+    if (lines.length < 3) { showStatus('Could not parse — make sure you paste the full address.', 'error'); return; }
+
+    const name = lines[0];
+    let cityStateZipIdx = -1;
+    let city = '', state = '', zip = '';
+
+    for (let i = lines.length - 1; i >= 1; i--) {
+      const m = lines[i].match(/^(.+),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)$/i);
+      if (m) {
+        city = m[1].trim(); state = m[2].toUpperCase(); zip = m[3];
+        cityStateZipIdx = i; break;
+      }
+      const m2 = lines[i].match(/^(.+?)\s+([A-Z]{2})\s+(\d{5}(?:-\d{4})?)$/i);
+      if (m2 && US_STATES.includes(m2[2].toUpperCase())) {
+        city = m2[1].trim(); state = m2[2].toUpperCase(); zip = m2[3];
+        cityStateZipIdx = i; break;
+      }
+    }
+
+    if (cityStateZipIdx === -1) { showStatus('Could not find city/state/zip — try filling in manually.', 'error'); return; }
+
+    const street = lines.slice(1, cityStateZipIdx).join(', ');
+    if (!street) { showStatus('Could not find street address — try filling in manually.', 'error'); return; }
+
+    document.getElementById('to-name').value = name;
+    document.getElementById('to-street').value = street;
+    document.getElementById('to-city').value = city;
+    document.getElementById('to-state').value = state;
+    document.getElementById('to-zip').value = zip;
+    updatePreview();
+    showStatus('✓ Address filled in! Review, then click "Add to batch".', 'success');
+  }
+
+  function showStatus(msg, type) {
+    const el = document.getElementById('parse-status');
+    el.textContent = msg;
+    el.className = 'parse-status ' + (type || '');
+  }
+
+  function getFieldValues() {
+    return {
+      name:   document.getElementById('to-name').value.trim(),
+      street: document.getElementById('to-street').value.trim(),
+      city:   document.getElementById('to-city').value.trim(),
+      state:  document.getElementById('to-state').value.trim(),
+      zip:    document.getElementById('to-zip').value.trim()
+    };
+  }
+
+  function updatePreview() {
+    const d = getFieldValues();
+    document.getElementById('svg-to-name').textContent = d.name;
+    document.getElementById('svg-to-street').textContent = d.street;
+    document.getElementById('svg-to-citystatezip').textContent =
+      [d.city, [d.state, d.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  }
+
+  ['to-name','to-street','to-city','to-state','to-zip'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updatePreview);
+  });
+
+  function clearFields() {
+    document.getElementById('paste-box').value = '';
+    ['to-name','to-street','to-city','to-state','to-zip'].forEach(id => document.getElementById(id).value = '');
+    showStatus('', '');
+    document.getElementById('parse-status').className = 'parse-status';
+    updatePreview();
+    document.getElementById('paste-box').focus();
+  }
+
+  function addToBatch() {
+    const d = getFieldValues();
+    if (!d.name || !d.street || !d.city || !d.state || !d.zip) {
+      showStatus('Please fill in all address fields before adding to the batch.', 'error');
+      return;
+    }
+    batch.push(d);
+    saveBatch();
+    renderBatch();
+    clearFields();
+    showStatus('✓ Added to batch (' + batch.length + ' so far). Paste the next address.', 'success');
+  }
+
+  function removeFromBatch(idx) {
+    batch.splice(idx, 1);
+    saveBatch();
+    renderBatch();
+  }
+
+  function clearBatch() {
+    if (!confirm('Remove all ' + batch.length + ' labels from the batch?')) return;
+    batch = [];
+    saveBatch();
+    renderBatch();
+  }
+
+  function renderBatch() {
+    const listEl = document.getElementById('batch-list');
+    const emptyEl = document.getElementById('batch-empty');
+    const countEl = document.getElementById('batch-count');
+    const printBtn = document.getElementById('btn-print-all');
+    const clearBtn = document.getElementById('btn-clear-batch');
+
+    countEl.textContent = '(' + batch.length + (batch.length === 1 ? ' label' : ' labels') + ')';
+    printBtn.disabled = batch.length === 0;
+    clearBtn.style.display = batch.length === 0 ? 'none' : 'block';
+    emptyEl.style.display = batch.length === 0 ? 'block' : 'none';
+
+    listEl.innerHTML = '';
+    batch.forEach((d, idx) => {
+      const item = document.createElement('div');
+      item.className = 'batch-item';
+      item.innerHTML =
+        '<div class="batch-item-info"><strong>' + escapeHtml(d.name) + '</strong>' +
+        '<span>' + escapeHtml(d.street) + ' — ' + escapeHtml(d.city) + ', ' + escapeHtml(d.state) + ' ' + escapeHtml(d.zip) + '</span></div>' +
+        '<button class="batch-item-remove" onclick="removeFromBatch(' + idx + ')" title="Remove">✕</button>';
+      listEl.appendChild(item);
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function labelSvgMarkup(d) {
+    const csz = [d.city, [d.state, d.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    return '<svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect width="600" height="400" fill="white"/>' +
+      '<rect x="2" y="2" width="596" height="396" rx="6" fill="none" stroke="#ccc" stroke-width="1.5"/>' +
+      '<rect x="460" y="14" width="122" height="82" rx="4" fill="none" stroke="#bbb" stroke-width="1.5" stroke-dasharray="5,3"/>' +
+      '<text x="521" y="53" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#ccc">STAMP</text>' +
+      '<text x="521" y="71" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#ccc">HERE</text>' +
+      '<text x="18" y="38" font-family="Georgia,serif" font-size="18" font-weight="700" fill="#111">Yuumi\'s Wares</text>' +
+      '<text x="18" y="60" font-family="Arial,sans-serif" font-size="14" fill="#444">7442 W Geraint Street</text>' +
+      '<text x="18" y="78" font-family="Arial,sans-serif" font-size="14" fill="#444">Magna, UT 84044</text>' +
+      '<text x="300" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#111">' + escapeHtml(d.name) + '</text>' +
+      '<text x="300" y="254" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#222">' + escapeHtml(d.street) + '</text>' +
+      '<text x="300" y="304" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#222">' + escapeHtml(csz) + '</text>' +
+      '</svg>';
+  }
+
+  function printBatch() {
+    if (batch.length === 0) return;
+    const printArea = document.getElementById('print-area');
+    printArea.innerHTML = batch.map(d => '<div class="print-page">' + labelSvgMarkup(d) + '</div>').join('');
+    window.print();
+  }
+
+  document.getElementById('paste-box').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); parseAddress(); }
+  });
+
+  renderBatch();
+  updatePreview();
+</script>
+
+</body>
+</html>
