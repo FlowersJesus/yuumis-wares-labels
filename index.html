@@ -319,8 +319,29 @@
   </header>
 
   <div class="card">
+    <details id="return-settings">
+      <summary>Return address settings</summary>
+      <p>Enter your return address once. It is saved only in this browser.</p>
+      <form id="return-form">
+        <div class="field">
+          <label for="return-street">Street address</label>
+          <input id="return-street" type="text" required maxlength="70" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="return-city-line">City, state and ZIP</label>
+          <input id="return-city-line" type="text" required maxlength="70" autocomplete="off">
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn-parse">Save return address</button>
+          <button type="button" id="forget-return" class="btn-clear-fields">Remove saved address</button>
+        </div>
+        <p id="return-status" role="status"></p>
+      </form>
+    </details>
+  </div>
+  <div class="card">
     <h2>Paste address</h2>
-    <textarea class="paste-box" id="paste-box" placeholder="Paste the full address from TCGPlayer here, e.g.:&#10;Summer Prokosch&#10;926 Delbar Ct A&#10;Largo, FL 33770-4430"></textarea>
+    <textarea class="paste-box" id="paste-box" placeholder="Example only: Sample Recipient&#10;123 Example Street&#10;Example City, UT 00000&#10;US"></textarea>
     <div class="parse-status" id="parse-status"></div>
     <button class="btn-parse" onclick="parseAddress()">⚡ Auto-fill from paste</button>
 
@@ -329,27 +350,27 @@
     <div class="grid-1">
       <div class="field">
         <label>Full name</label>
-        <input type="text" id="to-name" placeholder="Jane Smith">
+        <input type="text" id="to-name" placeholder="Recipient name">
       </div>
       <div class="field">
         <label>Street address</label>
-        <input type="text" id="to-street" placeholder="123 Main St">
+        <input type="text" id="to-street" placeholder="Street and apartment number">
       </div>
     </div>
     <div class="grid-2">
       <div class="field">
         <label>City</label>
-        <input type="text" id="to-city" placeholder="Salt Lake City">
+        <input type="text" id="to-city" placeholder="City">
       </div>
       <div class="field">
         <label>State</label>
-        <input type="text" id="to-state" placeholder="UT">
+        <input type="text" id="to-state" placeholder="Two-letter state">
       </div>
     </div>
     <div class="grid-1">
       <div class="field">
         <label>ZIP code</label>
-        <input type="text" id="to-zip" placeholder="84101">
+        <input type="text" id="to-zip" placeholder="ZIP or ZIP+4">
       </div>
     </div>
 
@@ -362,8 +383,8 @@
         <text x="521" y="53" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#ccc">STAMP</text>
         <text x="521" y="71" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#ccc">HERE</text>
         <text x="18" y="38" font-family="Georgia,serif" font-size="18" font-weight="700" fill="#111">Yuumi's Wares</text>
-        <text x="18" y="60" font-family="Arial,sans-serif" font-size="14" fill="#444">7442 W Geraint Street</text>
-        <text x="18" y="78" font-family="Arial,sans-serif" font-size="14" fill="#444">Magna, UT 84044</text>
+        <text id="svg-return-street" x="18" y="60" font-family="Arial,sans-serif" font-size="14" fill="#444"></text>
+        <text id="svg-return-city-line" x="18" y="78" font-family="Arial,sans-serif" font-size="14" fill="#444"></text>
         <text id="svg-to-name"         x="300" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#111"></text>
         <text id="svg-to-street"       x="300" y="254" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#222"></text>
         <text id="svg-to-citystatezip" x="300" y="304" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#222"></text>
@@ -394,7 +415,61 @@
     'ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY','DC'];
 
   const STORAGE_KEY = 'yuumis-wares-label-batch';
+  const RETURN_KEY = 'yuumis-wares-return-address';
   let batch = loadBatch();
+  let returnAddress = loadReturnAddress();
+
+  function loadReturnAddress() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(RETURN_KEY));
+      if (typeof saved?.street === 'string' && saved.street.trim() &&
+          typeof saved?.cityLine === 'string' && saved.cityLine.trim()) return saved;
+    } catch (e) {}
+    return null;
+  }
+
+  const returnSettings = document.getElementById('return-settings');
+  const returnStatus = document.getElementById('return-status');
+  const returnStreet = document.getElementById('return-street');
+  const returnCityLine = document.getElementById('return-city-line');
+
+  function updateReturnPreview() {
+    document.getElementById('svg-return-street').textContent = returnAddress?.street || '';
+    document.getElementById('svg-return-city-line').textContent = returnAddress?.cityLine || '';
+  }
+
+  document.getElementById('return-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const street = returnStreet.value.trim();
+    const cityLine = returnCityLine.value.trim();
+    if (!street || !cityLine) {
+      returnStatus.textContent = 'Enter both return address lines.';
+      return;
+    }
+    const current = { street, cityLine };
+    try {
+      localStorage.setItem(RETURN_KEY, JSON.stringify(current));
+      returnStatus.textContent = 'Return address saved in this browser.';
+    } catch (e) {
+      returnStatus.textContent = 'Browser storage is unavailable. This return address will last only until you reload.';
+    }
+    returnAddress = current;
+    updateReturnPreview();
+  });
+
+  document.getElementById('forget-return').addEventListener('click', () => {
+    try {
+      localStorage.removeItem(RETURN_KEY);
+    } catch (e) {
+      returnStatus.textContent = 'Could not remove the saved address from browser storage.';
+      return;
+    }
+    returnAddress = null;
+    returnStreet.value = '';
+    returnCityLine.value = '';
+    returnStatus.textContent = 'Saved return address removed.';
+    updateReturnPreview();
+  });
 
   function loadBatch() {
     try {
@@ -548,8 +623,8 @@
       '<text x="521" y="53" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#ccc">STAMP</text>' +
       '<text x="521" y="71" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#ccc">HERE</text>' +
       '<text x="18" y="38" font-family="Georgia,serif" font-size="18" font-weight="700" fill="#111">Yuumi\'s Wares</text>' +
-      '<text x="18" y="60" font-family="Arial,sans-serif" font-size="14" fill="#444">7442 W Geraint Street</text>' +
-      '<text x="18" y="78" font-family="Arial,sans-serif" font-size="14" fill="#444">Magna, UT 84044</text>' +
+      '<text x="18" y="60" font-family="Arial,sans-serif" font-size="14" fill="#444">' + escapeHtml(returnAddress?.street || '') + '</text>' +
+      '<text x="18" y="78" font-family="Arial,sans-serif" font-size="14" fill="#444">' + escapeHtml(returnAddress?.cityLine || '') + '</text>' +
       '<text x="300" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#111">' + escapeHtml(d.name) + '</text>' +
       '<text x="300" y="254" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#222">' + escapeHtml(d.street) + '</text>' +
       '<text x="300" y="304" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#222">' + escapeHtml(csz) + '</text>' +
@@ -558,6 +633,12 @@
 
   function printBatch() {
     if (batch.length === 0) return;
+    if (!returnAddress) {
+      returnSettings.open = true;
+      returnStatus.textContent = 'Set your return address before printing.';
+      returnStreet.focus();
+      return;
+    }
     const printArea = document.getElementById('print-area');
     printArea.innerHTML = batch.map(d => '<div class="print-page">' + labelSvgMarkup(d) + '</div>').join('');
     window.print();
@@ -567,6 +648,10 @@
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); parseAddress(); }
   });
 
+  returnSettings.open = !returnAddress;
+  returnStreet.value = returnAddress?.street || '';
+  returnCityLine.value = returnAddress?.cityLine || '';
+  updateReturnPreview();
   renderBatch();
   updatePreview();
 </script>
